@@ -1,5 +1,5 @@
 import React from 'react';
-import { Send, Sparkles, Layers, Image as ImageIcon, CornerDownLeft, Zap, Wand2, X } from 'lucide-react';
+import { Send, Sparkles, Layers, Image as ImageIcon, CornerDownLeft, Zap, Wand2, X, Settings } from 'lucide-react';
 
 interface PromptBarProps {
   prompt: string;
@@ -9,6 +9,8 @@ interface PromptBarProps {
   numOutputs: number;
   onNumOutputsChange: (num: number) => void;
   hasSourceImage: boolean;
+  onOpenSettings: () => void;
+  onOpenHistory: () => void;
 }
 
 const PROMPT_PRESETS = [
@@ -39,6 +41,8 @@ export const PromptBar: React.FC<PromptBarProps> = ({
   numOutputs,
   onNumOutputsChange,
   hasSourceImage,
+  onOpenSettings,
+  onOpenHistory,
 }) => {
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -56,15 +60,36 @@ export const PromptBar: React.FC<PromptBarProps> = ({
           <Wand2 className="w-4 h-4 text-black dark:text-white" />
           <span>Natural Language Editing Prompt</span>
         </label>
-        {prompt && (
+        
+        <div className="flex items-center gap-2">
+          {prompt && (
+            <button
+              onClick={() => onPromptChange('')}
+              className="text-xs text-neutral-500 hover:text-black dark:hover:text-white flex items-center gap-1 cursor-pointer mr-2"
+            >
+              <X className="w-3.5 h-3.5" />
+              Clear
+            </button>
+          )}
+
           <button
-            onClick={() => onPromptChange('')}
-            className="text-xs text-neutral-500 hover:text-black dark:hover:text-white flex items-center gap-1 cursor-pointer"
+            onClick={onOpenHistory}
+            className="p-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-900 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 border border-neutral-300 dark:border-neutral-800 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all"
+            title="View My Ink Gallery"
           >
-            <X className="w-3.5 h-3.5" />
-            Clear
+            <Sparkles className="w-3.5 h-3.5 text-black dark:text-white" />
+            <span className="hidden sm:inline">My Ink</span>
           </button>
-        )}
+
+          <button
+            onClick={onOpenSettings}
+            className="p-1.5 rounded-lg bg-black text-white dark:bg-white dark:text-black border border-black hover:opacity-90 text-xs font-bold flex items-center gap-1 cursor-pointer transition-all shadow-sm"
+            title="Open Settings & API Config"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Customize</span>
+          </button>
+        </div>
       </div>
 
       {/* Main Text Area & Submit Button */}

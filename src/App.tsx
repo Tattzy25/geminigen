@@ -3,7 +3,6 @@ import confetti from 'canvas-confetti';
 import { DropZone } from './components/DropZone';
 import { PromptBar } from './components/PromptBar';
 import { OutputGallery } from './components/OutputGallery';
-import { JsonInspector } from './components/JsonInspector';
 import { CompareModal } from './components/CompareModal';
 import { ShareModal } from './components/ShareModal';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -12,7 +11,7 @@ import { DEFAULT_THEME, applyThemeToDOM } from './lib/theme';
 import { getShopifyCustomerId } from './lib/shopify';
 import { HistoryItem, ThemeConfig, WorkerConfig, WorkerPayload, WorkerResponse } from './types';
 import { convertImageToTatttyUrl } from './utils/imageConverter';
-import { Settings, Code2, History, Wand2, Sparkles, ShieldCheck, RefreshCw } from 'lucide-react';
+import { Settings, History, Wand2, Sparkles, ShieldCheck, RefreshCw } from 'lucide-react';
 
 export default function App() {
   // Theme & Worker Configurations
@@ -66,7 +65,6 @@ export default function App() {
 
   // Drawer / Modals State
   const [showSettings, setShowSettings] = useState<boolean>(false);
-  const [showInspector, setShowInspector] = useState<boolean>(false);
   const [showHistory, setShowHistory] = useState<boolean>(false);
   const [compareModalImage, setCompareModalImage] = useState<string | null>(null);
   const [shareModalImage, setShareModalImage] = useState<string | null>(null);
@@ -247,82 +245,6 @@ export default function App() {
         <div className="fixed inset-0 pointer-events-none z-0 bg-white/40 backdrop-blur-[2px]" />
       )}
 
-      {/* Top Header Navbar with Integration Badges */}
-      <header className="border-b border-neutral-200 dark:border-neutral-800 bg-white/90 dark:bg-neutral-950/90 sticky top-0 z-40 backdrop-blur-md">
-        <div className="max-w-6xl w-full mx-auto px-3 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-black text-white dark:bg-white dark:text-black flex items-center justify-center font-bold text-sm shadow-sm">
-              T
-            </div>
-            <div>
-              <h1 className="text-sm font-bold tracking-tight text-black dark:text-white flex items-center gap-2">
-                <span>Tattty Image AI</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-300 dark:border-neutral-700">
-                  {workerConfig.url.includes('tattty.com') ? 'api.tattty.com' : workerConfig.url}
-                </span>
-              </h1>
-            </div>
-          </div>
-
-          {/* Shopify Integration Status Badges */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            {/* Customer ID Badge */}
-            <span
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-neutral-100 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200 font-mono text-[11px]"
-              title={currentCustomerId ? `Shopify Customer ID: ${currentCustomerId}` : 'Shopify Customer ID not detected yet'}
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Customer:</span>
-              <strong className="text-black dark:text-white">
-                {currentCustomerId ? currentCustomerId : 'Auto-fetching...'}
-              </strong>
-            </span>
-
-            {/* Source ID Badge */}
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-neutral-100 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200 font-mono text-[11px]">
-              <span>Source:</span>
-              <strong className="text-black dark:text-white">
-                {workerConfig.sourceId || 'Edit_100'}
-              </strong>
-            </span>
-
-            {/* Action Buttons */}
-            <div className="flex items-center gap-1.5 ml-1">
-              <button
-                onClick={() => setShowInspector(!showInspector)}
-                className={`p-1.5 rounded-lg border text-xs font-medium flex items-center gap-1 cursor-pointer transition-all ${
-                  showInspector
-                    ? 'bg-black text-white dark:bg-white dark:text-black border-black'
-                    : 'bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-900 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 border border-neutral-300 dark:border-neutral-800'
-                }`}
-                title="Inspect POST Request & Response JSON"
-              >
-                <Code2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Inspect JSON</span>
-              </button>
-
-              <button
-                onClick={() => setShowHistory(true)}
-                className="p-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-900 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 border border-neutral-300 dark:border-neutral-800 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all"
-                title="View My Ink Gallery"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-black dark:text-white" />
-                <span className="hidden sm:inline">My Ink</span>
-              </button>
-
-              <button
-                onClick={() => setShowSettings(true)}
-                className="p-1.5 rounded-lg bg-black text-white dark:bg-white dark:text-black border border-black hover:opacity-90 text-xs font-bold flex items-center gap-1 cursor-pointer transition-all shadow-sm"
-                title="Open Settings & API Config"
-              >
-                <Settings className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Config</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
       {/* Main Content Area */}
       <main className="flex-1 max-w-5xl w-full mx-auto px-2 sm:px-4 pt-4 space-y-4 relative z-10">
         {/* Natural Language Prompt & Configuration Controls */}
@@ -334,6 +256,8 @@ export default function App() {
           numOutputs={numOutputs}
           onNumOutputsChange={setNumOutputs}
           hasSourceImage={!!sourceImage}
+          onOpenSettings={() => setShowSettings(true)}
+          onOpenHistory={() => setShowHistory(true)}
         />
 
         {/* Top Drop Zone Ref for Edit Chaining */}
@@ -359,16 +283,6 @@ export default function App() {
           }}
           isFromPreviousOutput={isFromPreviousOutput}
         />
-
-        {/* JSON Inspector Panel (Collapsible) */}
-        {showInspector && (
-          <JsonInspector
-            lastPayload={lastPayload}
-            lastResponse={workerResponse}
-            workerUrl={workerConfig.url || 'https://api.tattty.com'}
-            onClose={() => setShowInspector(false)}
-          />
-        )}
 
         {/* Output Gallery & Live Processing Visualizer */}
         <OutputGallery
