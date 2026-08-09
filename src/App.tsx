@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { DropZone } from './components/DropZone';
 import { PromptBar } from './components/PromptBar';
 import { OutputGallery } from './components/OutputGallery';
 import { CompareModal } from './components/CompareModal';
@@ -256,27 +255,6 @@ export default function App() {
 
         {/* Top Drop Zone Ref for Edit Chaining */}
         <div ref={topDropZoneRef} />
-
-        {/* Source Image Drop Zone */}
-        <DropZone
-          sourceImage={sourceImage}
-          sourceImages={sourceImages}
-          onImagesChange={(imgs) => {
-            setSourceImages(imgs);
-            setSourceImage(imgs.length > 0 ? imgs[0] : null);
-            if (imgs.length === 0) setIsFromPreviousOutput(false);
-          }}
-          onImageChange={(img) => {
-            setSourceImage(img);
-            if (!img) {
-              setSourceImages([]);
-              setIsFromPreviousOutput(false);
-            } else if (sourceImages.length === 0) {
-              setSourceImages([img]);
-            }
-          }}
-          isFromPreviousOutput={isFromPreviousOutput}
-        />
 
         {/* Output Gallery & Live Processing Visualizer */}
         <OutputGallery

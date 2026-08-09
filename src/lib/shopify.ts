@@ -35,15 +35,5 @@ export function getShopifyCustomerId(): string {
     // DOM access fallback
   }
 
-  // 4. Session/Local Storage fallback
-  try {
-    const stored = localStorage.getItem('shopify_customer_id') || 
-                   sessionStorage.getItem('shopify_customer_id') ||
-                   localStorage.getItem('customer_id');
-    if (stored) return stored;
-  } catch {
-    // storage fallback
-  }
-
   return '';
 }
