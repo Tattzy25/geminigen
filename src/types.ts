@@ -50,7 +50,6 @@ export interface HistoryItem {
   id: string;
   timestamp: number;
   prompt: string;
-  inputImage?: string | null;
   response: WorkerResponse;
   workerUrl: string;
   executionTimeMs: number;

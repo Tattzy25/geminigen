@@ -8,9 +8,12 @@ interface PromptBarProps {
   isProcessing: boolean;
   numOutputs: number;
   onNumOutputsChange: (num: number) => void;
-  hasSourceImage: boolean;
   onOpenSettings: () => void;
   onOpenHistory: () => void;
+  url1: string;
+  onUrl1Change: (url: string) => void;
+  url2: string;
+  onUrl2Change: (url: string) => void;
 }
 
 const PROMPT_PRESETS = [
@@ -40,9 +43,12 @@ export const PromptBar: React.FC<PromptBarProps> = ({
   isProcessing,
   numOutputs,
   onNumOutputsChange,
-  hasSourceImage,
   onOpenSettings,
   onOpenHistory,
+  url1,
+  onUrl1Change,
+  url2,
+  onUrl2Change,
 }) => {
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -98,11 +104,7 @@ export const PromptBar: React.FC<PromptBarProps> = ({
           value={prompt}
           onChange={(e) => onPromptChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={
-            hasSourceImage
-              ? 'Describe edits to perform (e.g., "Add glowing cyber wings and make background a moody futuristic city at night")...'
-              : 'Describe the image you want the worker to generate or transform...'
-          }
+          placeholder="Describe the image you want the worker to generate or transform..."
           rows={3}
           className="w-full theme-input resize-none text-sm leading-relaxed pr-28 pb-8 text-black placeholder:text-neutral-700 font-medium"
         />
@@ -149,7 +151,32 @@ export const PromptBar: React.FC<PromptBarProps> = ({
       </div>
 
       {/* Output Configuration Bar */}
-      <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center justify-end gap-3 text-xs">
+      <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+        
+        {/* Source Image URLs */}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              placeholder="Image URL 1"
+              value={url1}
+              onChange={(e) => onUrl1Change(e.target.value)}
+              className="border border-black bg-white text-black rounded px-2 py-1 outline-none w-[200px] h-[30px]"
+            />
+            {url1 && <img src={url1} alt="" className="w-6 h-6 object-cover rounded" />}
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              placeholder="Image URL 2"
+              value={url2}
+              onChange={(e) => onUrl2Change(e.target.value)}
+              className="border border-black bg-white text-black rounded px-2 py-1 outline-none w-[201px] h-[30px]"
+            />
+            {url2 && <img src={url2} alt="" className="w-6 h-6 object-cover rounded" />}
+          </div>
+        </div>
+
         {/* Output Count (1x, 2x, 3x, 4x) */}
         <div className="flex items-center gap-2">
           <span className="text-neutral-700 dark:text-neutral-300 font-medium flex items-center gap-1">

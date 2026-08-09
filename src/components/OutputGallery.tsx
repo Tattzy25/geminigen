@@ -16,22 +16,16 @@ import { WorkerResponse } from '../types';
 interface OutputGalleryProps {
   response: WorkerResponse | null;
   isProcessing: boolean;
-  onSendToEditZone: (imageUrl: string) => void;
-  onOpenCompare: (imageUrl: string) => void;
   onOpenShare: (imageUrl: string) => void;
   onClear?: () => void;
-  sourceImage: string | null;
   onOpenHistory?: () => void;
 }
 
 export const OutputGallery: React.FC<OutputGalleryProps> = ({
   response,
   isProcessing,
-  onSendToEditZone,
-  onOpenCompare,
   onOpenShare,
   onClear,
-  sourceImage,
   onOpenHistory,
 }) => {
   const [selectedLightboxImage, setSelectedLightboxImage] = useState<string | null>(null);
@@ -151,16 +145,6 @@ export const OutputGallery: React.FC<OutputGalleryProps> = ({
               )}
 
               <button
-                onClick={() => onSendToEditZone(img.url)}
-                className="p-1 hover:opacity-60 transition-opacity cursor-pointer bg-transparent border-0 flex items-center gap-1 text-xs font-bold"
-                style={{ color: '#000000' }}
-                title="Send image to source drop zone for editing"
-              >
-                <Edit3 className="w-4 h-4" style={{ color: '#000000', stroke: '#000000' }} strokeWidth={2.2} />
-                <span style={{ color: '#000000' }}>Edit</span>
-              </button>
-
-              <button
                 onClick={() => handleDownload(img.url, img.id, response.prompt)}
                 className="p-1 hover:opacity-60 transition-opacity cursor-pointer bg-transparent border-0"
                 style={{ color: '#000000' }}
@@ -168,17 +152,6 @@ export const OutputGallery: React.FC<OutputGalleryProps> = ({
               >
                 <Download className="w-4 h-4" style={{ color: '#000000', stroke: '#000000' }} strokeWidth={2.2} />
               </button>
-
-              {sourceImage && (
-                <button
-                  onClick={() => onOpenCompare(img.url)}
-                  className="p-1 hover:opacity-60 transition-opacity cursor-pointer bg-transparent border-0"
-                  style={{ color: '#000000' }}
-                  title="Compare Before / After"
-                >
-                  <Sliders className="w-4 h-4" style={{ color: '#000000', stroke: '#000000' }} strokeWidth={2.2} />
-                </button>
-              )}
 
               <button
                 onClick={() => onOpenShare(img.url)}

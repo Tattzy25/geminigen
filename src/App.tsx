@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { PromptBar } from './components/PromptBar';
 import { OutputGallery } from './components/OutputGallery';
-import { CompareModal } from './components/CompareModal';
 import { ShareModal } from './components/ShareModal';
 import { SettingsPanel } from './components/SettingsPanel';
 import { HistoryDrawer } from './components/HistoryDrawer';
@@ -34,12 +33,11 @@ export default function App() {
   });
 
   // Main UI State
-  const [sourceImage, setSourceImage] = useState<string | null>(null);
-  const [sourceImages, setSourceImages] = useState<string[]>([]);
-  const [isFromPreviousOutput, setIsFromPreviousOutput] = useState<boolean>(false);
   const [prompt, setPrompt] = useState<string>('');
   const [numOutputs, setNumOutputs] = useState<number>(1);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [url1, setUrl1] = useState<string>('');
+  const [url2, setUrl2] = useState<string>('');
 
   // Response & Payload History
   const [lastPayload, setLastPayload] = useState<WorkerPayload | null>(null);
@@ -64,11 +62,7 @@ export default function App() {
   // Drawer / Modals State
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const [showHistory, setShowHistory] = useState<boolean>(false);
-  const [compareModalImage, setCompareModalImage] = useState<string | null>(null);
   const [shareModalImage, setShareModalImage] = useState<string | null>(null);
-
-  // Smooth Scroll Ref for edit-chaining jump
-  const topDropZoneRef = useRef<HTMLDivElement>(null);
 
   // Auto-detect Shopify customer ID on mount if available
   useEffect(() => {
@@ -106,8 +100,6 @@ export default function App() {
     const activeNegativePrompt =
       workerConfig.negativePrompt ?? 'blurry, low quality, disoriented, extra human body parts';
 
-    const activeImages = (sourceImages.length > 0 ? sourceImages : sourceImage ? [sourceImage] : []).slice(0, 2);
-
     const payload: WorkerPayload = {
       customer_id: activeCustomerId,
       source_id: activeSourceId,
@@ -115,24 +107,18 @@ export default function App() {
       negative_prompt: activeNegativePrompt,
       output: Number(numOutputs), // integer number e.g. 1, 2, 3, 4
       num_outputs: Number(numOutputs),
+      mode: (url1 || url2) ? 'edit' : 'generate',
     };
 
-    // Attach up to 2 image URLs as text strings with upload_1 and upload_2
-    if (activeImages.length > 0) {
-      if (activeImages[0]) {
-        payload.upload_1 = activeImages[0];
-        payload.image_url_1 = activeImages[0];
-        payload.image = activeImages[0];
-        payload.source_image = activeImages[0];
-      }
-      if (activeImages[1]) {
-        payload.upload_2 = activeImages[1];
-        payload.image_url_2 = activeImages[1];
-      }
-
-      payload.mode = 'edit';
-    } else {
-      payload.mode = 'generate';
+    if (url1) {
+      payload.upload_1 = url1;
+      payload.image_url_1 = url1;
+      payload.image = url1;
+      payload.source_image = url1;
+    }
+    if (url2) {
+      payload.upload_2 = url2;
+      payload.image_url_2 = url2;
     }
 
     setLastPayload(payload);
@@ -158,7 +144,6 @@ export default function App() {
         id: `hist_${Date.now()}`,
         timestamp: Date.now(),
         prompt: prompt.trim(),
-        inputImage: sourceImage,
         response: data,
         workerUrl: workerConfig.url || 'https://api.tattty.com',
         executionTimeMs: data.execution_time_ms || 1000,
@@ -185,21 +170,9 @@ export default function App() {
     }
   };
 
-  // EDIT CHAINING FUNCTION: Jumps output image right into the Source Drop Zone area!
-  const handleSendToEditZone = (imageUrl: string) => {
-    setSourceImage(imageUrl);
-    setSourceImages([imageUrl]);
-    setIsFromPreviousOutput(true);
-    // Smooth scroll back to top drop zone area
-    topDropZoneRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   // Restore previous item from history
   const handleSelectHistory = (item: HistoryItem) => {
     setPrompt(item.prompt);
-    if (item.inputImage) {
-      setSourceImage(item.inputImage);
-    }
     setWorkerResponse(item.response);
   };
 
@@ -248,23 +221,25 @@ export default function App() {
           isProcessing={isProcessing}
           numOutputs={numOutputs}
           onNumOutputsChange={setNumOutputs}
-          hasSourceImage={!!sourceImage}
           onOpenSettings={() => setShowSettings(true)}
           onOpenHistory={() => setShowHistory(true)}
+          url1={url1}
+          onUrl1Change={setUrl1}
+          url2={url2}
+          onUrl2Change={setUrl2}
         />
 
-        {/* Top Drop Zone Ref for Edit Chaining */}
-        <div ref={topDropZoneRef} />
+        <div className="text-center text-sm text-black bg-white border border-black rounded-[20px] mt-6 mb-2 p-4 max-w-4xl mx-auto">
+          You are welcome to use our complimentary file and folder converter below to upload. Your files are automatically deleted from our servers after 2 hours for complete privacy. We Are very very sorry our developer which is Gemini doesn't know how to create a image uploader so we had to do it this way we apologize for the inconvenience it's still in learning process after three years of being very well known for a trillion dollar company we apologize that's our developer for now.
+        </div>
+        <iframe src="https://uploadurl-production.up.railway.app/" width="100%" height="210" frameBorder="0" className="bg-white border border-black rounded-[20px]"></iframe>
 
         {/* Output Gallery & Live Processing Visualizer */}
         <OutputGallery
           response={workerResponse}
           isProcessing={isProcessing}
-          onSendToEditZone={handleSendToEditZone}
-          onOpenCompare={(img) => setCompareModalImage(img)}
           onOpenShare={(img) => setShareModalImage(img)}
           onClear={() => setWorkerResponse(null)}
-          sourceImage={sourceImage}
           onOpenHistory={() => setShowHistory(true)}
         />
       </main>
@@ -289,15 +264,6 @@ export default function App() {
         onClearHistory={() => setHistory([])}
         customerId={workerConfig.customerId}
       />
-
-      {/* Before / After Compare Split Modal */}
-      {compareModalImage && sourceImage && (
-        <CompareModal
-          sourceImage={sourceImage}
-          outputImage={compareModalImage}
-          onClose={() => setCompareModalImage(null)}
-        />
-      )}
 
       {/* Share Modal */}
       {shareModalImage && (
