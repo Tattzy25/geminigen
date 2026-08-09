@@ -1,9 +1,11 @@
 import React from 'react';
-import { Send, Sparkles, Layers, Image as ImageIcon, CornerDownLeft, Zap, Wand2, X, Settings } from 'lucide-react';
+import { Send, Sparkles, Layers, Image as ImageIcon, CornerDownLeft, Zap, Wand2, X, Settings, Info } from 'lucide-react';
 
 interface PromptBarProps {
   prompt: string;
   onPromptChange: (prompt: string) => void;
+  negativePrompt: string;
+  onNegativePromptChange: (negativePrompt: string) => void;
   onSubmit: () => void;
   isProcessing: boolean;
   numOutputs: number;
@@ -39,6 +41,8 @@ const PROMPT_PRESETS = [
 export const PromptBar: React.FC<PromptBarProps> = ({
   prompt,
   onPromptChange,
+  negativePrompt,
+  onNegativePromptChange,
   onSubmit,
   isProcessing,
   numOutputs,
@@ -99,39 +103,46 @@ export const PromptBar: React.FC<PromptBarProps> = ({
       </div>
 
       {/* Main Text Area & Submit Button */}
-      <div className="relative">
-        <textarea
-          value={prompt}
-          onChange={(e) => onPromptChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Describe the image you want the worker to generate or transform..."
-          rows={3}
-          className="w-full theme-input resize-none text-sm leading-relaxed pr-28 pb-8 text-black placeholder:text-neutral-700 font-medium"
-        />
+      <div className="space-y-2">
+        <div className="relative">
+          <div className="flex items-center gap-1.5 mb-1.5 ml-1">
+            <label className="text-xs font-semibold text-neutral-700 uppercase tracking-wider">Prompt</label>
+            <div className="group/tooltip relative flex items-center" tabIndex={0}>
+              <Info className="w-3.5 h-3.5 text-neutral-400 cursor-help" />
+              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-2 bg-neutral-800 text-white text-xs rounded-md shadow-xl opacity-0 invisible group-hover/tooltip:opacity-100 group-hover/tooltip:visible group-focus/tooltip:opacity-100 group-focus/tooltip:visible group-active/tooltip:opacity-100 group-active/tooltip:visible transition-all z-10 pointer-events-none text-center leading-relaxed">
+                Describe what you want to see in the generated image.
+                <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-neutral-800"></div>
+              </div>
+            </div>
+          </div>
+          <textarea
+            value={prompt}
+            onChange={(e) => onPromptChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Describe the image you want the worker to generate or transform..."
+            rows={3}
+            className="w-full theme-input resize-none text-sm leading-relaxed p-3 text-black placeholder:text-neutral-700 font-medium"
+          />
+        </div>
 
-        {/* Action Controls inside textarea */}
-        <div className="absolute bottom-3 right-3 flex items-center gap-2">
-          <button
-            onClick={onSubmit}
-            disabled={!prompt.trim() || isProcessing}
-            className={`px-4 py-2 rounded-lg bg-black text-white border border-black text-xs font-bold tracking-wider uppercase inline-flex items-center gap-1.5 shadow-sm transition-all group ${
-              !prompt.trim() || isProcessing
-                ? 'cursor-not-allowed'
-                : 'cursor-pointer hover:bg-white hover:text-black'
-            }`}
-          >
-            {isProcessing ? (
-              <>
-                <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                <span>PROCESSING...</span>
-              </>
-            ) : (
-              <>
-                <Zap className="w-4 h-4 fill-current text-current" />
-                <span>GENERATE</span>
-              </>
-            )}
-          </button>
+        <div>
+          <div className="flex items-center gap-1.5 mb-1.5 ml-1">
+            <label className="text-xs font-semibold text-neutral-700 uppercase tracking-wider">Negative Prompt</label>
+            <div className="group/tooltip relative flex items-center" tabIndex={0}>
+              <Info className="w-3.5 h-3.5 text-neutral-400 cursor-help" />
+              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-2 bg-neutral-800 text-white text-xs rounded-md shadow-xl opacity-0 invisible group-hover/tooltip:opacity-100 group-hover/tooltip:visible group-focus/tooltip:opacity-100 group-focus/tooltip:visible group-active/tooltip:opacity-100 group-active/tooltip:visible transition-all z-10 pointer-events-none text-center leading-relaxed">
+                Describe what you do NOT want to see in the image (e.g. blurry, low quality, disoriented).
+                <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-neutral-800"></div>
+              </div>
+            </div>
+          </div>
+          <input
+            type="text"
+            value={negativePrompt}
+            onChange={(e) => onNegativePromptChange(e.target.value)}
+            placeholder="Negative Prompt (e.g. blurry, low quality, disoriented...)"
+            className="w-full theme-input p-3 text-sm leading-relaxed text-black placeholder:text-neutral-700 font-medium"
+          />
         </div>
       </div>
 
@@ -151,19 +162,19 @@ export const PromptBar: React.FC<PromptBarProps> = ({
       </div>
 
       {/* Output Configuration Bar */}
-      <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 space-y-4">
         
         {/* Source Image URLs */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-3">
           <div className="flex items-center gap-2">
             <input
               type="text"
               placeholder="Image URL 1"
               value={url1}
               onChange={(e) => onUrl1Change(e.target.value)}
-              className="border border-black bg-white text-black rounded px-2 py-1 outline-none w-[200px] h-[30px]"
+              className="border border-black bg-white text-black rounded px-2 py-1 outline-none w-[200px] h-[30px] text-xs"
             />
-            {url1 && <img src={url1} alt="" className="w-6 h-6 object-cover rounded" />}
+            {url1 && <img src={url1} alt="" className="w-[100px] h-[100px] object-cover rounded" />}
           </div>
           <div className="flex items-center gap-2">
             <input
@@ -171,32 +182,9 @@ export const PromptBar: React.FC<PromptBarProps> = ({
               placeholder="Image URL 2"
               value={url2}
               onChange={(e) => onUrl2Change(e.target.value)}
-              className="border border-black bg-white text-black rounded px-2 py-1 outline-none w-[201px] h-[30px]"
+              className="border border-black bg-white text-black rounded px-2 py-1 outline-none w-[201px] h-[30px] text-xs"
             />
-            {url2 && <img src={url2} alt="" className="w-6 h-6 object-cover rounded" />}
-          </div>
-        </div>
-
-        {/* Output Count (1x, 2x, 3x, 4x) */}
-        <div className="flex items-center gap-2">
-          <span className="text-neutral-700 dark:text-neutral-300 font-medium flex items-center gap-1">
-            <Layers className="w-3.5 h-3.5" />
-            Image Count:
-          </span>
-          <div className="flex items-center gap-1 bg-white p-1 rounded-lg border border-black">
-            {[1, 2, 3, 4].map((num) => (
-              <button
-                key={num}
-                onClick={() => onNumOutputsChange(num)}
-                className={`px-2.5 py-1 rounded-md text-xs font-mono transition-colors cursor-pointer border border-black ${
-                  numOutputs === num
-                    ? 'bg-black text-white font-bold shadow-sm'
-                    : 'bg-white text-black font-medium hover:bg-neutral-100'
-                }`}
-              >
-                {num}x
-              </button>
-            ))}
+            {url2 && <img src={url2} alt="" className="w-[100px] h-[100px] object-cover rounded" />}
           </div>
         </div>
       </div>

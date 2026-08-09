@@ -3,284 +3,50 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { Search } from '@upstash/search';
-import multer from 'multer';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-const upload = multer({ storage: multer.memoryStorage() });
 
 async function startServer() {
   const app = express();
   const PORT = 3000;
 
-  // Increase payload limit to handle base64 image uploads
-  app.use(express.json({ limit: '50mb' }));
-  app.use(express.urlencoded({ limit: '50mb', extended: true }));
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
 
   // Health check endpoint
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
   });
 
-  // Test worker connection endpoint
-  app.post('/api/test-worker', async (req, res) => {
-    const { targetUrl, headers } = req.body;
-    if (!targetUrl || targetUrl === 'demo') {
-      return res.json({
-        ok: true,
-        message: 'Demo Worker endpoint is active and ready.',
-        latency_ms: 12,
-        status: 200,
-      });
-    }
-
-    const startTime = Date.now();
-    try {
-      const response = await fetch(targetUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(headers || {}),
-        },
-        body: JSON.stringify({ ping: true, action: 'health_check' }),
-      });
-
-      const latency = Date.now() - startTime;
-      const text = await response.text();
-      let parsed = null;
-      try {
-        parsed = JSON.parse(text);
-      } catch {
-        parsed = text;
-      }
-
-      return res.json({
-        ok: response.ok,
-        status: response.status,
-        latency_ms: latency,
-        message: response.ok
-          ? `Worker connected successfully (${latency}ms)`
-          : `Worker returned status ${response.status}`,
-        response_preview: parsed,
-      });
-    } catch (err: any) {
-      return res.status(500).json({
-        ok: false,
-        message: `Failed to reach worker at ${targetUrl}: ${err.message || err}`,
-        latency_ms: Date.now() - startTime,
-      });
-    }
-  });
-
-  // Main Proxy Worker Endpoint
+  // Main Proxy Worker Endpoint - Acting as a simple dumb mailman
   app.post('/api/worker-proxy', async (req, res) => {
     const { targetUrl, customHeaders, payload } = req.body;
-    const startTime = Date.now();
-
-    // Handle explicit Demo Mode
-    if (targetUrl === 'demo') {
-      const count = Math.min(Math.max(Number(payload?.num_outputs || payload?.output || 1), 1), 4);
-      const DEMO_SAMPLES = [
-        'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=1024&auto=format&fit=crop',
-        'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1024&auto=format&fit=crop',
-        'https://images.unsplash.com/photo-1562962230-16e4623d36e6?q=80&w=1024&auto=format&fit=crop',
-        'https://images.unsplash.com/photo-1598371839696-5c5bb00bdc28?q=80&w=1024&auto=format&fit=crop',
-      ];
-
-      const demoImages = Array.from({ length: count }).map((_, i) => ({
-        id: `img_demo_${Date.now()}_${i + 1}`,
-        url: payload?.upload_1 || DEMO_SAMPLES[i % DEMO_SAMPLES.length],
-        caption: payload?.prompt ? `Demo Output: ${payload.prompt}` : 'Demo Generated Output',
-        width: 1024,
-        height: 1024,
-        format: 'png',
-      }));
-
-      return res.json({
-        status: 'success',
-        request_id: `wrk_demo_${Math.random().toString(36).substring(2, 9)}`,
-        execution_time_ms: 450,
-        prompt: payload?.prompt || 'Demo Prompt',
-        images: demoImages,
-        notice: 'Rendered in Demo Mode (Local Fallback Simulator)',
-      });
-    }
-
-    const activeUrl = targetUrl || 'https://api.tattty.com';
+    const activeUrl = targetUrl || 'https://api.tattty.com/mcp';
 
     try {
-      // Forward the standard request payload to the target API URL
+      // Forward the exact payload without any modifications
       const response = await fetch(activeUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'User-Agent': 'NL-Image-Editor-Shell/1.0',
+          'Accept': 'application/json, text/event-stream',
           ...(customHeaders || {}),
         },
         body: JSON.stringify(payload),
       });
 
-      const contentType = response.headers.get('content-type') || '';
-      if (!response.ok) {
-        const errText = await response.text();
-        let cleanError = errText;
-
-        // Clean up raw HTML Cloudflare worker errors
-        if (errText.includes('<!DOCTYPE html>') || errText.includes('<html') || errText.includes('Cloudflare') || errText.includes('1101')) {
-          if (errText.includes('Worker threw exception') || errText.includes('1101')) {
-            cleanError = `Cloudflare Worker Exception (Error 1101): The server at ${activeUrl} encountered an unhandled exception in its Cloudflare Worker script.`;
-          } else {
-            const titleMatch = errText.match(/<title>(.*?)<\/title>/i);
-            const titleText = titleMatch ? titleMatch[1] : 'Remote Server Error';
-            cleanError = `Remote Server Error (${response.status}): ${titleText}. Please check the worker deployment at ${activeUrl}.`;
-          }
-        } else {
-          try {
-            const errJson = JSON.parse(errText);
-            cleanError = errJson.error || errJson.message || errText;
-          } catch {
-            cleanError = errText.slice(0, 300);
-          }
-        }
-
-        return res.status(response.status).json({
-          status: 'error',
-          error: cleanError,
-          execution_time_ms: Date.now() - startTime,
-          images: [],
-        });
-      }
-
-      let json: any = null;
-
-      if (contentType.includes('application/json')) {
-        json = await response.json();
-      } else if (contentType.includes('image/')) {
-        // Direct raw image output returned by worker
-        const buffer = await response.arrayBuffer();
-        const base64 = Buffer.from(buffer).toString('base64');
-        const dataUrl = `data:${contentType};base64,${base64}`;
-
-        return res.json({
-          status: 'success',
-          request_id: `wrk_raw_${Math.random().toString(36).substring(2, 9)}`,
-          execution_time_ms: Date.now() - startTime,
-          prompt: payload?.prompt || 'Edited Image',
-          images: [
-            {
-              id: `img_1`,
-              url: dataUrl,
-              caption: payload?.prompt || 'Result image',
-              width: 1024,
-              height: 1024,
-              format: contentType.split('/')[1] || 'png',
-            },
-          ],
-        });
-      } else {
-        const rawText = await response.text();
-        try {
-          json = JSON.parse(rawText);
-        } catch {
-          return res.json({
-            status: 'error',
-            error: `API endpoint returned non-JSON response: ${rawText.slice(0, 300)}`,
-            execution_time_ms: Date.now() - startTime,
-            images: [],
-          });
-        }
-      }
-
-      if (!json) {
-        return res.json({
-          status: 'error',
-          error: 'Empty response received from API',
-          execution_time_ms: Date.now() - startTime,
-          images: [],
-        });
-      }
-
-      if (!json.execution_time_ms) {
-        json.execution_time_ms = Date.now() - startTime;
-      }
-
-      // Extract image URLs from any candidate property in response
-      let rawImagesList: any[] = [];
-
-      if (Array.isArray(json.images) && json.images.length > 0) {
-        rawImagesList = json.images;
-      } else if (Array.isArray(json.output) && json.output.length > 0) {
-        rawImagesList = json.output;
-      } else if (Array.isArray(json.result) && json.result.length > 0) {
-        rawImagesList = json.result;
-      } else if (Array.isArray(json.data) && json.data.length > 0) {
-        rawImagesList = json.data;
-      } else {
-        // Check individual key candidates
-        const candidates = [
-          json.image_url_1,
-          json.image_url_2,
-          json.image_url_3,
-          json.image_url_4,
-          json.image_url,
-          json.url,
-          json.image,
-          json.result,
-          json.output,
-          json.data,
-        ].filter((val) => typeof val === 'string' && val.trim().length > 0);
-
-        if (candidates.length > 0) {
-          rawImagesList = candidates;
-        }
-      }
-
-      json.images = rawImagesList
-        .map((item: any, idx: number) => {
-          if (typeof item === 'string') {
-            return {
-              id: `img_${Date.now()}_${idx + 1}`,
-              url: item,
-              caption: payload?.prompt || 'Generated Output',
-              width: 1024,
-              height: 1024,
-              format: 'png',
-            };
-          } else if (item && typeof item === 'object') {
-            const finalUrl = item.url || item.image_url || item.src || item.link || '';
-            if (!finalUrl) return null;
-            return {
-              id: item.id || `img_${Date.now()}_${idx + 1}`,
-              url: finalUrl,
-              caption: item.caption || payload?.prompt || 'Generated Output',
-              width: item.width || 1024,
-              height: item.height || 1024,
-              format: item.format || 'png',
-            };
-          }
-          return null;
-        })
-        .filter((item: any) => item && item.url);
-
-      if (json.images.length === 0 && !json.error) {
-        if (json.status === 'error' || json.message) {
-          json.error = json.message || json.error || 'No image output returned from API';
-        }
-      }
-
-      if (!json.status) {
-        json.status = json.images.length > 0 ? 'success' : 'error';
-      }
-
-      return res.json(json);
+      // Stream the raw response directly back to the client
+      const contentType = response.headers.get('content-type') || 'application/json';
+      res.setHeader('Content-Type', contentType);
+      res.status(response.status);
+      
+      const buffer = await response.arrayBuffer();
+      return res.send(Buffer.from(buffer));
     } catch (err: any) {
-      console.error('Worker proxy error:', err);
+      console.error('Proxy Error:', err);
       return res.status(500).json({
-        status: 'error',
-        error: `Failed to reach API endpoint (${activeUrl}): ${err.message || 'Connection refused'}`,
-        execution_time_ms: Date.now() - startTime,
-        images: [],
+        error: `Failed to reach API endpoint: ${err.message}`
       });
     }
   });
@@ -332,17 +98,6 @@ async function startServer() {
 
       if (!imageUrl) {
         return res.status(400).send('Missing image url');
-      }
-
-      if (imageUrl.startsWith('data:')) {
-        const matches = imageUrl.match(/^data:(image\/[a-zA-Z0-9+\-+.]+);base64,(.+)$/);
-        if (matches && matches.length === 3) {
-          const contentType = matches[1];
-          const buffer = Buffer.from(matches[2], 'base64');
-          res.setHeader('Content-Type', contentType);
-          res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-          return res.send(buffer);
-        }
       }
 
       const response = await fetch(imageUrl);

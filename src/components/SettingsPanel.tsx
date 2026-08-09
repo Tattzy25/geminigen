@@ -247,9 +247,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             { id: 'bg-image', label: 'Background Studio', icon: ImageIcon },
             { id: 'micro-fx', label: 'Micro-FX & Physics', icon: Zap },
             { id: 'typography', label: 'Typography & Layout', icon: Type },
-            { id: 'worker', label: 'API Worker Endpoint', icon: Cpu },
-            { id: 'code', label: 'Worker Script', icon: Code2 },
-            { id: 'presets', label: 'Presets & Export', icon: FileJson },
           ].map((tab) => {
             const IconComponent = tab.icon;
             const isActive = activeTab === tab.id;
