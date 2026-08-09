@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+:root {
+  --primary-color: #000000;
+  --accent-color: #171717;
+  --theme-border-color: #000000;
+  --border-radius: 12px;
+  --blur-strength: 8px;
+  --base-font-size: 14px;
+  --border-width: 1px;
+  --font-family: system-ui, -apple-system, sans-serif;
+  --button-px: 1rem;
+  --button-py: 0.5rem;
+}
+
+body {
+  font-family: var(--font-family);
+  font-size: var(--base-font-size);
+  background-color: #ffffff;
+  color: #09090b;
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  position: relative;
+}
+
+body.monochrome-mode {
+  background-color: #fafafa;
+  color: #000000;
+}
+
+body.dark {
+  background-color: #000000;
+  color: #f4f4f5;
+}
+
+body.light {
+  background-color: #ffffff;
+  color: #09090b;
+}
+
+body.oled-mode {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+body.cyber-mode {
+  background-color: #0a0a0a;
+  color: #ffffff;
+}
+
+/* Background Grid Mesh Overlay */
+.bg-grid-mesh-pattern {
+  background-image: linear-gradient(to right, rgba(0, 0, 0, 0.08) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Dynamic Glassmorphism Utility - Black & White Monochrome */
+.glass-panel {
+  background: #ffffff !important;
+  backdrop-filter: blur(var(--blur-strength));
+  -webkit-backdrop-filter: blur(var(--blur-strength));
+  border: var(--border-width) solid var(--theme-border-color, #000000);
+  border-radius: var(--border-radius);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+  transition: border-radius 0.25s ease, border-width 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+}
+
+body.dark .glass-panel,
+body.oled-mode .glass-panel,
+body.cyber-mode .glass-panel {
+  background: #09090b !important;
+  border: var(--border-width) solid var(--theme-border-color, #27272a);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+  color: #ffffff;
+}
+
+/* Dynamic Theme Buttons & Interactive Controls */
+.theme-btn-primary {
+  background: var(--primary-color, #000000);
+  color: #ffffff;
+  padding: var(--button-py) var(--button-px);
+  border-radius: var(--border-radius);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  border: 1px solid var(--primary-color, #000000);
+}
+
+body.dark .theme-btn-primary,
+body.oled-mode .theme-btn-primary {
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #ffffff;
+}
+
+.theme-btn-primary:hover {
+  filter: opacity(0.88);
+  transform: translateY(-1px);
+}
+
+.theme-btn-primary:active {
+  transform: translateY(1px);
+}
+
+.theme-btn-secondary {
+  background: #f4f4f5;
+  color: #09090b;
+  padding: var(--button-py) var(--button-px);
+  border-radius: var(--border-radius);
+  font-weight: 500;
+  border: var(--border-width) solid #e4e4e7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+body.dark .theme-btn-secondary,
+body.oled-mode .theme-btn-secondary {
+  background: #18181b;
+  color: #f4f4f5;
+  border-color: #27272a;
+}
+
+.theme-btn-secondary:hover {
+  background: #e4e4e7;
+  border-color: #000000;
+}
+
+body.dark .theme-btn-secondary:hover,
+body.oled-mode .theme-btn-secondary:hover {
+  background: #27272a;
+  border-color: #ffffff;
+}
+
+/* Dynamic Inputs */
+.theme-input {
+  background: #ffffff !important;
+  border: var(--border-width) solid var(--theme-border-color, #000000) !important;
+  border-radius: var(--border-radius);
+  padding: var(--button-py) var(--button-px);
+  color: #000000 !important;
+  transition: border-width 0.1s ease, border-color 0.1s ease;
+}
+
+.theme-input::placeholder {
+  color: #71717a;
+  opacity: 1;
+}
+
+body.dark .theme-input,
+body.oled-mode .theme-input {
+  background: #09090b !important;
+  border: var(--border-width) solid #27272a !important;
+  color: #ffffff !important;
+}
+
+.theme-input:focus,
+body.dark .theme-input:focus,
+body.oled-mode .theme-input:focus {
+  outline: none !important;
+  border: 2px solid #000000 !important;
+  box-shadow: none !important;
+}
+
+body.dark .theme-input:focus,
+body.oled-mode .theme-input:focus {
+  border-color: #ffffff !important;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.05);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 9999px;
+}
+body.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Shimmer animation for live execution */
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.animate-shimmer {
+  animation: shimmer 1.8s infinite;
+}
+
+/* Mobile 325px & iPad 750px Breakpoint Responsive Utilities */
+@media (min-width: 325px) {
+  .app-container {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}
+
+@media (min-width: 750px) {
+  .app-container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+  .ipad-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}

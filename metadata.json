@@ -1,0 +1,6 @@
+{
+  "name": "Natural Language Image Worker Shell",
+  "description": "High-performance dynamic UI & shell for AI image editing powered by customizable worker endpoints with live theme customization and side-by-side comparison.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
