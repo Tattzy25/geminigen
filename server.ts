@@ -285,48 +285,6 @@ async function startServer() {
     }
   });
 
-  // Convert Image Endpoint (converts uploaded files to hosted URLs on convert.tattty.com)
-  app.post('/api/convert-image', upload.single('file'), async (req, res) => {
-    try {
-      let formData = new FormData();
-      
-      // If we got a file from multer
-      if (req.file) {
-        const blob = new Blob([req.file.buffer], { type: req.file.mimetype });
-        formData.append('file', blob, req.file.originalname || 'image.png');
-      } 
-      // Fallback in case they still send a JSON base64 string for some reason
-      else if (req.body.image) {
-        const image = req.body.image;
-        if (typeof image === 'string' && (image.startsWith('https://convert.tattty.com') || image.startsWith('http://convert.tattty.com'))) {
-          return res.json({ url: image });
-        }
-        return res.status(400).json({ error: 'Please upload a file via multipart/form-data with key "file"' });
-      } else {
-        return res.status(400).json({ error: 'Missing file parameter' });
-      }
-
-      console.log('Converting image via https://convert.tattty.com...');
-      const response = await fetch('https://convert.tattty.com', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (response.ok) {
-        const textUrl = (await response.text()).trim();
-        console.log('Successfully converted image to URL:', textUrl);
-        return res.json({ url: textUrl });
-      } else {
-        const errText = await response.text();
-        console.error('convert.tattty.com error:', response.status, errText);
-        return res.status(response.status).json({ error: errText || 'Failed to convert image' });
-      }
-    } catch (err: any) {
-      console.error('Image conversion proxy exception:', err);
-      return res.status(500).json({ error: err.message || 'Failed to convert image' });
-    }
-  });
-
   // Upstash Search Endpoint for My Ink Gallery
   app.post('/api/upstash-search', async (req, res) => {
     try {

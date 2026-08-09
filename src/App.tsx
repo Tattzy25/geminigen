@@ -241,6 +241,10 @@ export default function App() {
           onOpenShare={(img) => setShareModalImage(img)}
           onClear={() => setWorkerResponse(null)}
           onOpenHistory={() => setShowHistory(true)}
+          onEdit={(imgUrl) => {
+            setUrl1(imgUrl);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
         />
       </main>
 

@@ -19,6 +19,7 @@ interface OutputGalleryProps {
   onOpenShare: (imageUrl: string) => void;
   onClear?: () => void;
   onOpenHistory?: () => void;
+  onEdit?: (imageUrl: string) => void;
 }
 
 export const OutputGallery: React.FC<OutputGalleryProps> = ({
@@ -27,6 +28,7 @@ export const OutputGallery: React.FC<OutputGalleryProps> = ({
   onOpenShare,
   onClear,
   onOpenHistory,
+  onEdit,
 }) => {
   const [selectedLightboxImage, setSelectedLightboxImage] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -141,6 +143,17 @@ export const OutputGallery: React.FC<OutputGalleryProps> = ({
                 >
                   <Sparkles className="w-4 h-4" style={{ color: '#000000', stroke: '#000000' }} strokeWidth={2.2} />
                   <span style={{ color: '#000000' }}>My Ink</span>
+                </button>
+              )}
+
+              {onEdit && (
+                <button
+                  onClick={() => onEdit(img.url)}
+                  className="p-1 hover:opacity-60 transition-opacity cursor-pointer bg-transparent border-0"
+                  style={{ color: '#000000' }}
+                  title="Edit Image"
+                >
+                  <Edit3 className="w-4 h-4" style={{ color: '#000000', stroke: '#000000' }} strokeWidth={2.2} />
                 </button>
               )}
 
