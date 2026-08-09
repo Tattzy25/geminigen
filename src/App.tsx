@@ -10,7 +10,6 @@ import { HistoryDrawer } from './components/HistoryDrawer';
 import { DEFAULT_THEME, applyThemeToDOM } from './lib/theme';
 import { getShopifyCustomerId } from './lib/shopify';
 import { HistoryItem, ThemeConfig, WorkerConfig, WorkerPayload, WorkerResponse } from './types';
-import { convertImageToTatttyUrl } from './utils/imageConverter';
 import { Settings, History, Wand2, Sparkles, ShieldCheck, RefreshCw } from 'lucide-react';
 
 export default function App() {
@@ -103,17 +102,12 @@ export default function App() {
     setIsProcessing(true);
 
     const shopifyCid = getShopifyCustomerId();
-    const activeCustomerId = workerConfig.customerId || shopifyCid || '';
+    const activeCustomerId = workerConfig.customerId || '';
     const activeSourceId = workerConfig.sourceId || 'Edit_100';
     const activeNegativePrompt =
       workerConfig.negativePrompt ?? 'blurry, low quality, disoriented, extra human body parts';
 
-    const activeRawImages = (sourceImages.length > 0 ? sourceImages : sourceImage ? [sourceImage] : []).slice(0, 2);
-
-    // Convert active images to convert.tattty.com URLs if not already converted
-    const activeImages = await Promise.all(
-      activeRawImages.map((img) => convertImageToTatttyUrl(img))
-    );
+    const activeImages = (sourceImages.length > 0 ? sourceImages : sourceImage ? [sourceImage] : []).slice(0, 2);
 
     const payload: WorkerPayload = {
       customer_id: activeCustomerId,
@@ -211,7 +205,7 @@ export default function App() {
   };
 
   const detectedCid = getShopifyCustomerId();
-  const currentCustomerId = workerConfig.customerId || detectedCid;
+  const currentCustomerId = workerConfig.customerId;
 
   return (
     <div className="min-h-screen flex flex-col font-sans bg-white dark:bg-neutral-950 text-black dark:text-white transition-colors duration-300 pb-12 relative overflow-x-hidden">

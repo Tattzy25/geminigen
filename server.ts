@@ -3,9 +3,12 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { Search } from '@upstash/search';
+import multer from 'multer';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+const upload = multer({ storage: multer.memoryStorage() });
 
 async function startServer() {
   const app = express();
@@ -282,26 +285,31 @@ async function startServer() {
     }
   });
 
-  // Convert Image Endpoint (converts Base64 data URLs to hosted URLs on convert.tattty.com)
-  app.post('/api/convert-image', async (req, res) => {
+  // Convert Image Endpoint (converts uploaded files to hosted URLs on convert.tattty.com)
+  app.post('/api/convert-image', upload.single('file'), async (req, res) => {
     try {
-      const { image } = req.body;
-      if (!image) {
-        return res.status(400).json({ error: 'Missing image parameter' });
-      }
-
-      // If already a hosted URL on convert.tattty.com, return as is
-      if (typeof image === 'string' && (image.startsWith('https://convert.tattty.com') || image.startsWith('http://convert.tattty.com'))) {
-        return res.json({ url: image });
+      let formData = new FormData();
+      
+      // If we got a file from multer
+      if (req.file) {
+        const blob = new Blob([req.file.buffer], { type: req.file.mimetype });
+        formData.append('file', blob, req.file.originalname || 'image.png');
+      } 
+      // Fallback in case they still send a JSON base64 string for some reason
+      else if (req.body.image) {
+        const image = req.body.image;
+        if (typeof image === 'string' && (image.startsWith('https://convert.tattty.com') || image.startsWith('http://convert.tattty.com'))) {
+          return res.json({ url: image });
+        }
+        return res.status(400).json({ error: 'Please upload a file via multipart/form-data with key "file"' });
+      } else {
+        return res.status(400).json({ error: 'Missing file parameter' });
       }
 
       console.log('Converting image via https://convert.tattty.com...');
       const response = await fetch('https://convert.tattty.com', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ image }),
+        body: formData,
       });
 
       if (response.ok) {

@@ -531,7 +531,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
                   {themeConfig.backgroundImage ? (
                     <div className="flex flex-col items-center gap-3">
-                      <img
+                      <img referrerPolicy="no-referrer"
                         src={themeConfig.backgroundImage}
                         alt="Current Background"
                         className="w-32 h-20 object-cover rounded-xl border border-black dark:border-white shadow-md"
@@ -600,7 +600,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                           : 'border-neutral-300 dark:border-neutral-800 hover:border-black dark:hover:border-white'
                       }`}
                     >
-                      <img
+                      <img referrerPolicy="no-referrer"
                         src={preset.thumb}
                         alt={preset.name}
                         className="w-full h-20 object-cover group-hover:scale-105 transition-transform duration-300"

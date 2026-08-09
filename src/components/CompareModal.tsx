@@ -62,7 +62,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({
           onTouchMove={handleTouchMove}
         >
           {/* Output Image (After) - Base */}
-          <img
+          <img referrerPolicy="no-referrer"
             src={outputImage}
             alt="After transformation"
             className="absolute inset-0 w-full h-full object-contain"
@@ -76,7 +76,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({
             className="absolute inset-y-0 left-0 overflow-hidden border-r-2 border-white shadow-2xl"
             style={{ width: `${sliderPosition}%` }}
           >
-            <img
+            <img referrerPolicy="no-referrer"
               src={sourceImage}
               alt="Before transformation"
               className="absolute inset-0 w-full h-full object-contain max-w-none"

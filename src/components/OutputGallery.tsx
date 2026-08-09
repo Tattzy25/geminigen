@@ -232,6 +232,7 @@ export const OutputGallery: React.FC<OutputGalleryProps> = ({
                 src={img.url}
                 alt={img.caption || response.prompt || 'Worker Output'}
                 className="w-full h-full object-cover"
+                referrerPolicy="no-referrer"
               />
             </div>
           </div>
@@ -261,6 +262,7 @@ export const OutputGallery: React.FC<OutputGalleryProps> = ({
               src={selectedLightboxImage}
               alt="Full Resolution View"
               className="max-h-full max-w-full aspect-square object-contain shadow-2xl"
+              referrerPolicy="no-referrer"
             />
           </div>
         </div>

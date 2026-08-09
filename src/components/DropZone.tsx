@@ -1,6 +1,7 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { Upload, X, Image as ImageIcon, Check, ArrowDownLeft, Plus, Loader2, Link } from 'lucide-react';
-import { convertImageToTatttyUrl } from '../utils/imageConverter';
+import React, { useEffect, useMemo } from 'react';
+import { useMediaDrop } from 'react-mediadrop';
+import { createXhrUploadTransport } from 'react-mediadrop/xhr-upload';
+import { Upload, X, Loader2 } from 'lucide-react';
 
 interface DropZoneProps {
   sourceImage?: string | null;
@@ -15,248 +16,109 @@ export const DropZone: React.FC<DropZoneProps> = ({
   sourceImages,
   onImageChange,
   onImagesChange,
-  isFromPreviousOutput,
 }) => {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [images, setImages] = useState<string[]>(
-    sourceImages && sourceImages.length > 0
-      ? sourceImages.slice(0, 2)
-      : sourceImage
-      ? [sourceImage]
-      : []
+  const images = sourceImages && sourceImages.length > 0
+    ? sourceImages.slice(0, 2)
+    : sourceImage
+    ? [sourceImage]
+    : [];
+
+  const transport = useMemo(
+    () =>
+      createXhrUploadTransport({
+        endpoint: '/api/convert-image',
+        method: 'POST',
+        fieldName: 'file',
+      }),
+    []
   );
-  const [isDragging, setIsDragging] = useState(false);
-  const [isConverting, setIsConverting] = useState(false);
-  const [pastedNotice, setPastedNotice] = useState(false);
 
-  // Sync internal images array with external sourceImage/sourceImages prop changes
+  const mediadrop = useMediaDrop({
+    transport,
+    restrictions: {
+      accept: ['image/*'],
+      maxFiles: 2,
+    },
+    concurrency: 2,
+  });
+
+  const { getRootProps, getInputProps, isDragActive, files } = mediadrop;
+
   useEffect(() => {
-    if (sourceImages) {
-      setImages(sourceImages.slice(0, 2));
-    } else if (!sourceImage) {
-      setImages([]);
-    } else if (!images.includes(sourceImage)) {
-      setImages([sourceImage]);
-    }
-  }, [sourceImage, sourceImages]);
+    files.forEach((f) => {
+      if (f.status === 'accepted' && !f.uploadStatus) {
+        mediadrop.uploadFile(f.id);
+      }
+    });
+  }, [files, mediadrop]);
 
-  const updateImagesList = (newImages: string[]) => {
-    const capped = newImages.slice(0, 2);
-    setImages(capped);
-    if (onImagesChange) {
-      onImagesChange(capped);
-    }
-    if (onImageChange) {
-      onImageChange(capped.length > 0 ? capped[0] : null);
-    }
-  };
-
-  const handleFiles = async (files: FileList | File[]) => {
-    const validFiles = Array.from(files).filter((f) => f.type.startsWith('image/'));
-    if (validFiles.length === 0) return;
-
-    setIsConverting(true);
-
-    const readers = validFiles.map(
-      (file) =>
-        new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = (e) => resolve(e.target?.result as string);
-          reader.readAsDataURL(file);
-        })
-    );
-
-    try {
-      const rawUrls = await Promise.all(readers);
-      const convertedUrls = await Promise.all(
-        rawUrls.map((raw) => convertImageToTatttyUrl(raw))
-      );
-
-      const combined = [...images, ...convertedUrls].slice(0, 2);
-      updateImagesList(combined);
-    } catch (err) {
-      console.error('Conversion error:', err);
-    } finally {
-      setIsConverting(false);
-    }
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      handleFiles(e.dataTransfer.files);
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent) => {
-    const items = e.clipboardData.items;
-    const filesToUpload: File[] = [];
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].type.indexOf('image') !== -1) {
-        const file = items[i].getAsFile();
-        if (file) filesToUpload.push(file);
+  useEffect(() => {
+    const newlyDone = files.filter(f => f.status === 'accepted' && f.uploadStatus === 'done');
+    if (newlyDone.length > 0) {
+      const newUrls: string[] = [];
+      newlyDone.forEach(f => {
+        const res = (f.uploadResult as any)?.response;
+        if (typeof res === 'string') newUrls.push(res.trim());
+        else if (res?.url) newUrls.push(res.url);
+      });
+      
+      if (newUrls.length > 0) {
+        const updated = [...images, ...newUrls].slice(0, 2);
+        if (onImagesChange) onImagesChange(updated);
+        if (onImageChange) onImageChange(updated[0] || null);
+        mediadrop.clearFiles();
       }
     }
-    if (filesToUpload.length > 0) {
-      handleFiles(filesToUpload);
-      setPastedNotice(true);
-      setTimeout(() => setPastedNotice(false), 3000);
-    }
+  }, [files, images, onImagesChange, onImageChange, mediadrop]);
+
+  const handleRemove = (index: number) => {
+    const updated = images.filter((_, i) => i !== index);
+    if (onImagesChange) onImagesChange(updated);
+    if (onImageChange) onImageChange(updated[0] || null);
   };
 
-  const handleRemoveImage = (indexToRemove: number) => {
-    const updated = images.filter((_, idx) => idx !== indexToRemove);
-    updateImagesList(updated);
-  };
+  const isUploading = files.some(f => f.uploadStatus === 'uploading' || f.uploadStatus === 'queued');
 
   return (
-    <div
-      className="glass-panel p-4 relative transition-all duration-300"
-      onPaste={handlePaste}
-    >
-      <input
-        type="file"
-        ref={fileInputRef}
-        onChange={(e) => {
-          if (e.target.files && e.target.files.length > 0) {
-            handleFiles(e.target.files);
-          }
-          if (e.target) e.target.value = '';
-        }}
-        accept="image/*"
-        multiple
-        className="hidden"
-      />
-
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <div className="flex items-center gap-2 flex-wrap">
-          <ImageIcon className="w-4 h-4 text-black dark:text-white flex-shrink-0" />
-          <h3 className="font-semibold text-sm tracking-wide text-black dark:text-white">
-            Source Images {images.length > 0 ? `(${images.length}/2)` : '(0/2)'}
-          </h3>
-          <span className="text-[11px] font-semibold text-black">
-            Max two images supports png jpg, web P, JPEG
-          </span>
-          {isFromPreviousOutput && (
-            <span className="flex items-center gap-1 text-[11px] font-medium bg-neutral-200 dark:bg-neutral-800 text-black dark:text-white border border-neutral-400 dark:border-neutral-700 px-2 py-0.5 rounded-full">
-              <ArrowDownLeft className="w-3 h-3" />
-              Chained Edit Mode
-            </span>
-          )}
-          {isConverting && (
-            <span className="flex items-center gap-1.5 text-[11px] font-medium bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 px-2 py-0.5 rounded-full animate-pulse">
-              <Loader2 className="w-3 h-3 animate-spin" />
-              Uploading...
-            </span>
-          )}
-        </div>
-        {images.length > 0 && (
-          <button
-            onClick={() => updateImagesList([])}
-            className="text-xs text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white flex items-center gap-1 bg-neutral-200/60 dark:bg-neutral-800 hover:bg-neutral-300 px-2 py-1 rounded-md transition-colors cursor-pointer flex-shrink-0"
-          >
-            <X className="w-3.5 h-3.5" />
-            Clear All
-          </button>
+    <div className="flex flex-col gap-2 w-full">
+      <div 
+        {...getRootProps()}
+        className={`p-6 border-2 border-dashed rounded-xl flex flex-col items-center justify-center cursor-pointer transition-colors ${
+          isDragActive ? 'border-black bg-neutral-50 dark:border-white dark:bg-neutral-900' : 'border-neutral-300 hover:border-black dark:border-neutral-700 dark:hover:border-neutral-500'
+        }`}
+      >
+        <input {...getInputProps()} />
+        {isUploading ? (
+          <Loader2 className="w-6 h-6 animate-spin text-neutral-500 mb-2" />
+        ) : (
+          <Upload className="w-6 h-6 text-neutral-500 mb-2" />
         )}
+        <p className="text-sm font-medium text-neutral-600 dark:text-neutral-400">
+          {isUploading ? 'Uploading...' : 'Drop images here or click to browse'}
+        </p>
       </div>
 
-      {/* Drop / Thumbnails Zone */}
-      {images.length === 0 ? (
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-lg px-3 py-2 text-center cursor-pointer transition-all duration-200 flex items-center justify-center gap-2 ${
-            isDragging
-              ? 'border-black bg-black/5 dark:border-white dark:bg-white/5'
-              : 'border-neutral-300 dark:border-neutral-800 hover:border-black dark:hover:border-white hover:bg-neutral-50 dark:hover:bg-neutral-900/50'
-          }`}
-        >
-          {isConverting ? (
-            <Loader2 className="w-4 h-4 animate-spin text-purple-600" />
-          ) : (
-            <Upload className="w-4 h-4 text-black dark:text-white" />
-          )}
-          <p className="text-xs font-medium text-neutral-800 dark:text-neutral-200">
-            {isConverting ? (
-              'Uploading image...'
-            ) : (
-              <>
-                Drag & drop source images here or <span className="text-black dark:text-white underline font-semibold">browse</span>
-              </>
-            )}
-          </p>
+      {files.map(f => f.uploadStatus === 'error' && (
+        <div key={f.id} className="text-xs text-red-500 bg-red-50 dark:bg-red-950/30 p-2 rounded">
+          Upload failed: {(f.uploadError as any)?.message || 'Unknown error'}
         </div>
-      ) : (
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={handleDrop}
-          className={`p-2 rounded-xl border transition-all ${
-            isDragging
-              ? 'border-black bg-black/5 dark:border-white dark:bg-white/5'
-              : 'border-neutral-300 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/40'
-          }`}
-        >
-          <div className="flex flex-wrap gap-2.5 items-center">
-            {images.map((imgUrl, index) => (
-              <div
-                key={index}
-                className="relative h-20 w-20 sm:h-24 sm:w-24 rounded-lg overflow-hidden border-2 border-black dark:border-white bg-black/10 flex-shrink-0 group shadow-sm"
-              >
-                <img
-                  src={imgUrl}
-                  alt={`Source ${index + 1}`}
-                  className="w-full h-full object-contain p-0.5 bg-neutral-900/10 dark:bg-neutral-900/80"
-                />
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleRemoveImage(index);
-                  }}
-                  className="absolute top-1 right-1 bg-black/80 hover:bg-black text-white p-1 rounded-full opacity-90 group-hover:opacity-100 transition-opacity cursor-pointer shadow-md"
-                  title="Remove image"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-                <span className="absolute bottom-1 left-1 bg-black/80 text-white text-[9px] font-mono px-1.5 py-0.5 rounded flex items-center gap-1">
-                  {imgUrl.includes('convert.tattty.com') && <Link className="w-2.5 h-2.5 text-green-400" />}
-                  upload_{index + 1}
-                </span>
-              </div>
-            ))}
+      ))}
 
-            {images.length < 2 && (
-              <button
-                disabled={isConverting}
-                onClick={() => fileInputRef.current?.click()}
-                className="h-20 w-20 sm:h-24 sm:w-24 rounded-lg border-2 border-dashed border-neutral-400 dark:border-neutral-700 hover:border-black dark:hover:border-white hover:bg-neutral-100 dark:hover:bg-neutral-800 flex flex-col items-center justify-center gap-1 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white transition-all cursor-pointer flex-shrink-0"
+      {images.length > 0 && (
+        <div className="flex gap-2 flex-wrap mt-2">
+          {images.map((img, i) => (
+            <div key={i} className="relative w-20 h-20 rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-800">
+              <img src={img} alt="Preview" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+              <button 
+                onClick={(e) => { e.stopPropagation(); handleRemove(i); }}
+                className="absolute top-1 right-1 bg-black/50 hover:bg-black text-white p-1 rounded-full transition-colors"
               >
-                {isConverting ? <Loader2 className="w-4 h-4 animate-spin text-purple-600" /> : <Plus className="w-4 h-4" />}
-                <span className="text-[10px] font-semibold">{isConverting ? 'Uploading...' : `Add upload_${images.length + 1}`}</span>
+                <X className="w-3 h-3" />
               </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {pastedNotice && (
-        <div className="absolute bottom-2 right-2 bg-black text-white dark:bg-white dark:text-black text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg flex items-center gap-1.5 animate-bounce z-10">
-          <Check className="w-4 h-4" />
-          Image Pasted from Clipboard!
+            </div>
+          ))}
         </div>
       )}
     </div>
   );
 };
-

@@ -169,7 +169,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                     className="group bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-black dark:hover:border-white rounded-xl overflow-hidden flex flex-col justify-between transition-all duration-200 hover:shadow-md"
                   >
                     <div className="relative aspect-square w-full bg-black overflow-hidden flex items-center justify-center">
-                      <img
+                      <img referrerPolicy="no-referrer"
                         src={item.url}
                         alt={`Upstash Result ${item.id}`}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -229,7 +229,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                     {/* Image Preview Container */}
                     <div className="relative aspect-square w-full bg-black overflow-hidden flex items-center justify-center">
                       {firstImg ? (
-                        <img
+                        <img referrerPolicy="no-referrer"
                           src={firstImg}
                           alt={item.prompt}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
